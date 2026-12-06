@@ -1,7 +1,7 @@
 {
   "schema": 1,
-  "catalog_version": 10,
-  "updated_at": "2026-11-26",
+  "catalog_version": 11,
+  "updated_at": "2026-12-06",
   "courses": [
     {
       "id": "gbm3000-cellulaire",
@@ -157,6 +157,114 @@
       "card_count": 81,
       "exam_count": 0,
       "qcm_count": 0,
+      "note": ""
+    },
+    {
+      "id": "gbm2330-ch1",
+      "version": 1,
+      "title": "Chapitre 1 · Concepts de mesure et ECG",
+      "subtitle": "GBM2330 · Instrumentation",
+      "url": "https://study-hub-activation.zoutommy12.chatgpt.site/api/courses/gbm2330-ch1",
+      "sha256": "43a3ec83d9bfcb7bf79390958b8383b16d7d84cf9ca4876fc4b92a127e293ef6",
+      "card_count": 15,
+      "exam_count": 4,
+      "qcm_count": 4,
+      "note": ""
+    },
+    {
+      "id": "gbm2330-ch2",
+      "version": 1,
+      "title": "Chapitre 2 · Ampli-op idéal",
+      "subtitle": "GBM2330 · Instrumentation",
+      "url": "https://study-hub-activation.zoutommy12.chatgpt.site/api/courses/gbm2330-ch2",
+      "sha256": "aaffd1e1346cfd0d0da7def521eaedd7bdb477df0474043724d925d25aa7c04e",
+      "card_count": 12,
+      "exam_count": 1,
+      "qcm_count": 1,
+      "note": ""
+    },
+    {
+      "id": "gbm2330-ch3",
+      "version": 1,
+      "title": "Chapitre 3 · Ampli-op réel et instrumentation",
+      "subtitle": "GBM2330 · Instrumentation",
+      "url": "https://study-hub-activation.zoutommy12.chatgpt.site/api/courses/gbm2330-ch3",
+      "sha256": "cf32aa3de3d20962e1619a67ee810ab3ed0320a331c7e318a4c40891c5780201",
+      "card_count": 11,
+      "exam_count": 1,
+      "qcm_count": 1,
+      "note": ""
+    },
+    {
+      "id": "gbm2330-ch4",
+      "version": 1,
+      "title": "Chapitre 4 · Filtrage analogique",
+      "subtitle": "GBM2330 · Instrumentation",
+      "url": "https://study-hub-activation.zoutommy12.chatgpt.site/api/courses/gbm2330-ch4",
+      "sha256": "6e2674c6dffb641389af1bbcffaa1505ac2716b00d575c9f2b1d72c22cf38e72",
+      "card_count": 11,
+      "exam_count": 2,
+      "qcm_count": 2,
+      "note": ""
+    },
+    {
+      "id": "gbm2330-ch5",
+      "version": 1,
+      "title": "Chapitre 5 · Capteurs, sécurité et interférences",
+      "subtitle": "GBM2330 · Instrumentation",
+      "url": "https://study-hub-activation.zoutommy12.chatgpt.site/api/courses/gbm2330-ch5",
+      "sha256": "217f4c352e118ef517d1de8e7cc1f332bf50685236e06cc706110a742fd6d171",
+      "card_count": 12,
+      "exam_count": 2,
+      "qcm_count": 2,
+      "note": ""
+    },
+    {
+      "id": "gbm2330-ch6",
+      "version": 1,
+      "title": "Chapitre 6 · Séries et transformée de Fourier",
+      "subtitle": "GBM2330 · Instrumentation",
+      "url": "https://study-hub-activation.zoutommy12.chatgpt.site/api/courses/gbm2330-ch6",
+      "sha256": "7e2ced5b925e379dd7ff3a80375f1568ad9406ccc102898f28699bcf4c619fb9",
+      "card_count": 13,
+      "exam_count": 3,
+      "qcm_count": 3,
+      "note": ""
+    },
+    {
+      "id": "gbm2330-ch7",
+      "version": 1,
+      "title": "Chapitre 7 · Numérisation et traitement numérique",
+      "subtitle": "GBM2330 · Instrumentation",
+      "url": "https://study-hub-activation.zoutommy12.chatgpt.site/api/courses/gbm2330-ch7",
+      "sha256": "75b2738301f33d33356a87406724552d8fae9d5a5dd7c8b2c251de6e94108cd5",
+      "card_count": 12,
+      "exam_count": 2,
+      "qcm_count": 2,
+      "note": ""
+    },
+    {
+      "id": "gbm2330-ch8",
+      "version": 1,
+      "title": "Chapitre 8 · Diodes et applications",
+      "subtitle": "GBM2330 · Instrumentation",
+      "url": "https://study-hub-activation.zoutommy12.chatgpt.site/api/courses/gbm2330-ch8",
+      "sha256": "063a61c036002f21e7fc1f7700b29c6db4f79617ea4ceff360085e822bf97b1f",
+      "card_count": 11,
+      "exam_count": 2,
+      "qcm_count": 2,
+      "note": ""
+    },
+    {
+      "id": "gbm2330-final",
+      "version": 1,
+      "title": "Révision · Examen final",
+      "subtitle": "Chapitres 1 à 8",
+      "url": "https://study-hub-activation.zoutommy12.chatgpt.site/api/courses/gbm2330-final",
+      "sha256": "212cce68e3bbadfe41121cb1b4e47f0d80635df8db5c712daeb34013754614ef",
+      "card_count": 35,
+      "exam_count": 16,
+      "qcm_count": 16,
       "note": ""
     }
   ]

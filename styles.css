@@ -26,3 +26,13 @@
 .quiz .question-content table{width:100%;border-collapse:collapse;margin-top:14px;font-size:clamp(11px,3.3vw,14px);letter-spacing:normal}
 .quiz .question-content th,.quiz .question-content td{border:1px solid var(--line);padding:6px;overflow-wrap:anywhere}
 .quiz .question-content th{background:#f2f2f0;font-weight:650}
+/* The subject picker reuses the existing library and course tiles. */
+.subject-home{width:100%;height:100%}
+.subject-home .library-scroll{max-width:1280px;width:100%;margin-inline:auto}
+.subject-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+.subject-home .intro h1:focus{outline:none}
+.topbar .subject-breadcrumb{display:flex;align-items:center}
+.subject-breadcrumb .text-button{padding-inline:0}
+@media(max-width:640px){
+  .subject-list{grid-template-columns:minmax(0,1fr)}
+}

@@ -2,7 +2,7 @@ const {chromium}=require('playwright');
 const fs=require('node:fs'),path=require('node:path'),http=require('node:http'),assert=require('node:assert/strict');
 const root=path.resolve(__dirname,'..'),out=process.env.STUDYHUB_TEST_OUTPUT||path.join(root,'test-results');fs.mkdirSync(out,{recursive:true});
 const catalog=JSON.parse(fs.readFileSync(path.join(root,'catalog.json'))),source=require('../scripts/course-source.cjs');
-const courses=catalog.courses.map(m=>JSON.parse(fs.readFileSync(source(m.id)))),token='00000000-0000-4000-8000-000000000000.'+'a'.repeat(64)+'.'+'b'.repeat(64);
+const courses=catalog.courses.filter(m=>m.id.startsWith('gbm3000-')).map(m=>JSON.parse(fs.readFileSync(source(m.id)))),token='00000000-0000-4000-8000-000000000000.'+'a'.repeat(64)+'.'+'b'.repeat(64);
 const server=http.createServer((req,res)=>{
  const rel=new URL(req.url,'http://localhost').pathname;
  if(rel==='/api/redeem')return res.end(JSON.stringify({token,activatedAt:Date.now()}));
@@ -14,7 +14,7 @@ const server=http.createServer((req,res)=>{
  res.setHeader('Content-Type',({'.js':'text/javascript','.css':'text/css','.html':'text/html','.png':'image/png','.webp':'image/webp','.webmanifest':'application/manifest+json'})[path.extname(file)]||'text/plain');
  try{res.end(fs.readFileSync(target));}catch{res.writeHead(404);res.end();}
 });
-const ready=async p=>{await p.waitForFunction(()=>document.querySelector('#accessCode')||document.body.textContent.includes('Prêt pour le hors ligne')||document.body.textContent.includes('Mode hors ligne'));if(await p.locator('#accessCode').count()){await p.locator('#accessCode').fill('ABCD');await p.locator('#activate button').click();}await p.waitForFunction(n=>document.querySelectorAll('.course-tile').length===n&&document.body.textContent.includes('Prêt pour le hors ligne'),catalog.courses.length);await p.locator('.sync-button:not([disabled])').waitFor();};
+const ready=async p=>{await p.waitForFunction(()=>document.querySelector('#accessCode')||document.body.textContent.includes('Prêt pour le hors ligne')||document.body.textContent.includes('Mode hors ligne'));if(await p.locator('#accessCode').count()){await p.locator('#accessCode').fill('ABCD');await p.locator('#activate button').click();}await p.waitForFunction(()=>document.body.textContent.includes('Prêt pour le hors ligne')||document.body.textContent.includes('Mode hors ligne'));await p.locator('.sync-button:not([disabled])').waitFor();if(await p.locator('[data-subject=physio]').count())await p.locator('[data-subject=physio]').click();};
 const home=async p=>{if(await p.locator('[data-action=home]').count())await p.locator('[data-action=home]').click();if(await p.locator('[data-action=library]').count())await p.locator('[data-action=library]').first().click();};
 const detail=async(p,id)=>{await home(p);const card=p.locator(`[data-course="${id}"]`);if(!await card.isVisible())await p.locator('#archives:not([open]) > summary').click();await card.click();};
 const position=async(p,id,card)=>{await p.evaluate(async({id,card})=>StudyStorage.put('progress',{...await StudyStorage.get('progress','positions'),[id+':all']:card},'positions'),{id,card});await p.reload();await ready(p);};
@@ -22,6 +22,7 @@ const position=async(p,id,card)=>{await p.evaluate(async({id,card})=>StudyStorag
  await new Promise(r=>server.listen(0,'127.0.0.1',r));const browser=await chromium.launch({channel:'chrome',headless:true});
  try{
   const ctx=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true}),p=await ctx.newPage(),errors=[];p.on('pageerror',e=>errors.push(e.message));await p.goto(`http://127.0.0.1:${server.address().port}/Study-hub/`);await ready(p);
+  assert.equal(await p.evaluate(async()=>(await StudyStorage.all('courses')).length),catalog.courses.length);
   assert.equal(await p.locator('#courseList .course-tile').count(),7);
   assert.equal(await p.locator('#archives .course-tile').count(),6);
   assert.equal(await p.locator('#archives .course-tile:visible').count(),0);
@@ -60,10 +61,39 @@ const position=async(p,id,card)=>{await p.evaluate(async({id,card})=>StudyStorag
   const last=additions.at(-1);
   assert.equal(checked,232);
   await position(p,last.id,last.cards.find(q=>q.question_html.includes('<table>')).id);
-  await ctx.setOffline(true);await p.reload();await p.waitForFunction(n=>document.querySelectorAll('.course-tile').length===n,courses.length);
+  await ctx.setOffline(true);await p.reload();await ready(p);
   assert.equal(await p.locator('#courseList .course-tile').count(),7);assert.equal(await p.locator('#archives .course-tile:visible').count(),0);
   await p.locator(`[data-course="${last.id}"]`).click();await p.locator('[data-mode=all]').click();await p.locator('.question-content table').waitFor();
   await p.screenshot({path:path.join(out,'offline-table.png')});await p.locator('[data-action=next]').click();await p.locator('[data-choice="0"]').click();await p.waitForFunction(()=>document.querySelector('.answer img')?.naturalWidth>0);await p.screenshot({path:path.join(out,'offline-correction.png')});console.log('PASS Offline archives, saved position in an expanded course, data table and PDF correction');
+  const originalReview=await p.evaluate(()=>StudyStorage.get('progress','reviews'));
+  await home(p);await p.locator('[data-action=subjects]').click();
+  await p.screenshot({path:path.join(out,'subjects.png')});
+  await p.locator('[data-subject=instru]').click();
+  assert.equal(await p.locator('#courseList .course-tile').count(),9);
+  assert.equal(await p.locator('#archives').count(),0);
+  await p.locator('[data-course=gbm2330-ch1]').click();
+  assert.equal(await p.locator('[data-mode=exam] small').innerText(),'4');
+  await p.locator('[data-mode=exam]').click();
+  assert.equal(await p.locator('.choice').count(),5);
+  await p.locator('[data-choice="0"]').click();
+  assert.equal(await p.locator('.result-label').innerText(),'Bonne réponse');
+  await home(p);await p.locator('[data-course=gbm2330-final]').click();
+  await p.locator('[data-mode=images]').click();
+  await p.waitForFunction(()=>document.querySelector('.question img')?.naturalWidth>0);
+  await p.locator('[data-action=reveal]').click();
+  await p.waitForFunction(()=>document.querySelector('.answer img')?.naturalWidth>0);
+  await p.locator('[data-action=mark]').click();
+  await p.waitForFunction(()=>document.querySelector('.mark-button')?.getAttribute('aria-pressed')==='true');
+  const final=JSON.parse(fs.readFileSync(source('gbm2330-final')));
+  const firstFigure=final.cards.find(q=>q.question_html.includes('<img'));
+  const review=await p.evaluate(()=>StudyStorage.get('progress','reviews'));
+  const key=firstFigure.review_course+':'+firstFigure.id;
+  assert(review[key].hard);assert.equal(review['gbm2330-final:'+firstFigure.id],undefined);
+  const { [key]: addedReview, ...existingReview }=review;
+  assert.deepEqual(existingReview,originalReview);
+  await detail(p,firstFigure.review_course);
+  assert.equal(await p.locator('[data-mode=due] small').innerText(),'1');
+  console.log('PASS GBM2330 offline: all sections, exam choices, illustrated final, shared review and existing physiology progress');
   assert.deepEqual(errors,[]);await ctx.close();
  }finally{await browser.close();server.close();}
 })().catch(e=>{console.error(e);server.close();process.exitCode=1;});

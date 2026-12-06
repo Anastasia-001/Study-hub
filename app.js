@@ -24,10 +24,13 @@ window.StudyStorage = (() => {
   return {open, get, all, put};
 })();
 
-if (!document.querySelector('#help')) { document.body.insertAdjacentHTML('beforeend', "<dialog id=\"help\"><div class=\"dialog-header\"><h2>Study Hub sur iPhone</h2><button id=\"closeHelp\" aria-label=\"Fermer\">×</button></div><ol><li>Ouvre ce site dans <b>Safari</b>.</li><li>Touche <b>Partager → Sur l’écran d’accueil</b>. Active « Ouvrir comme app web » si cette option apparaît, puis Ajouter.</li><li>Ouvre <b>Study Hub depuis sa nouvelle icône</b>, avec Internet, et attends « Prêt pour le hors ligne » ainsi que « Disponible sans Internet » sur chaque cours.</li><li>Active le mode avion, ferme l’app, puis rouvre-la depuis son icône. Vérifie les questions et les réponses.</li></ol><p>Les cours se synchronisent quand tu ouvres l’app, reviens dedans ou retrouves une connexion pendant son utilisation. iOS ne garantit pas la synchronisation lorsque l’app est fermée.</p><p>La progression reste sur cet appareil. iOS peut libérer du stockage : conserve une sauvegarde si tu changes d’appareil ou effaces les données du navigateur.</p><label class=\"import-label\">Restaurer une sauvegarde de progression<input id=\"importProgress\" type=\"file\" accept=\"application/json,.json\"></label></dialog>"); const css=document.createElement('link'); css.rel='stylesheet'; css.href='./styles.css?sh-shell=11'; document.head.append(css); document.querySelector('meta[name=theme-color]')?.setAttribute('content','#f6f6f4'); }
+if (!document.querySelector('#help')) { document.body.insertAdjacentHTML('beforeend', "<dialog id=\"help\"><div class=\"dialog-header\"><h2>Study Hub sur iPhone</h2><button id=\"closeHelp\" aria-label=\"Fermer\">×</button></div><ol><li>Ouvre ce site dans <b>Safari</b>.</li><li>Touche <b>Partager → Sur l’écran d’accueil</b>. Active « Ouvrir comme app web » si cette option apparaît, puis Ajouter.</li><li>Ouvre <b>Study Hub depuis sa nouvelle icône</b>, avec Internet, et attends « Prêt pour le hors ligne » ainsi que « Disponible sans Internet » sur chaque cours.</li><li>Active le mode avion, ferme l’app, puis rouvre-la depuis son icône. Vérifie les questions et les réponses.</li></ol><p>Les cours se synchronisent quand tu ouvres l’app, reviens dedans ou retrouves une connexion pendant son utilisation. iOS ne garantit pas la synchronisation lorsque l’app est fermée.</p><p>La progression reste sur cet appareil. iOS peut libérer du stockage : conserve une sauvegarde si tu changes d’appareil ou effaces les données du navigateur.</p><label class=\"import-label\">Restaurer une sauvegarde de progression<input id=\"importProgress\" type=\"file\" accept=\"application/json,.json\"></label></dialog>"); const css=document.createElement('link'); css.rel='stylesheet'; css.href='./styles.css?sh-shell=12'; document.head.append(css); document.querySelector('meta[name=theme-color]')?.setAttribute('content','#f6f6f4'); }
 (() => {
 'use strict';
-const VERSION = '3.4.0';
+const VERSION = '3.5.0';
+const subjectLabels = {physio:'Physiologie', instru:'Instrumentation'};
+const isInstruCourse = id => id.startsWith('gbm2330-');
+let activeSubject = null;
 const archivedCourses = new Set([
   'gbm3000-cellulaire', 'gbm3000-cardio-1a', 'gbm3000-nerveux',
   'gbm3000-cardio-3', 'gbm3000-respiratoire', 'gbm3000-muscles',
@@ -143,32 +146,60 @@ async function sync(manual = false) {
   finally {syncing = false; refreshHome();}
 }
 function metas() {const map = new Map(catalogue.courses.map(m => [m.id, m])); for (const r of records.values()) if (!map.has(r.id)) map.set(r.id, r.meta); return [...map.values()];}
-const reviewKey = (course, card) => `${course}:${card}`;
+const reviewKey = (course, card) => {
+  const original = course === 'gbm2330-final' && /^gbm2330-ch[1-8]$/.test(card.review_course)
+    ? card.review_course : course;
+  return `${original}:${card.id}`;
+};
 const hasStars = id => ['gbm3000-cardio-1a','gbm3000-cardio-3'].includes(id);
 const isDue = p => !!p && Number.isFinite(p.due) && p.due <= Date.now();
 function counts(id) {
   const cards = records.get(id)?.course.cards || [];
   return {all: cards.length, exam: cards.filter(c => c.exam).length, qcm: cards.filter(c => c.prof_question || c.qcm).length,
-    hard: cards.filter(c => review[reviewKey(id,c.id)]?.hard).length,
-    due: cards.filter(c => {const p=review[reviewKey(id,c.id)]; return isDue(p);}).length,
-    known: cards.filter(c => review[reviewKey(id,c.id)]?.interval >= 3).length};
+    hard: cards.filter(c => review[reviewKey(id,c)]?.hard).length,
+    due: cards.filter(c => {const p=review[reviewKey(id,c)]; return isDue(p);}).length,
+    known: cards.filter(c => review[reviewKey(id,c)]?.interval >= 3).length};
 }
 function lastSyncText() {return lastSync ? new Date(lastSync).toLocaleString('fr-CA',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}) : 'Pas encore effectuée';}
 function shellStatus() {return !storageOK ? 'Stockage indisponible' : !shellReady ? 'Préparation du mode hors ligne…' : !records.size ? 'Application prête · cours à télécharger' : navigator.onLine ? 'Prêt pour le hors ligne' : 'Mode hors ligne';}
 function courseTile(meta) {
   const r=records.get(meta.id), m=r?.meta||meta, n=counts(meta.id), title=m.title.split('·');
-  return `<button class="course-tile" data-course="${esc(m.id)}"><div class="tile-top"><span class="course-code">${esc(title[0])}</span><span class="download-state">${r?icon('check',14)+' Hors ligne':'À télécharger'}</span></div><h2>${esc(title.slice(1).join('·').trim()||m.title)}</h2><div class="tile-numbers"><span>${r?n.all:m.card_count} questions</span>${hasStars(m.id)?`<span class="important">★ ${r?n.exam:m.exam_count||0}</span>`:''}${icon('arrow',17)}</div><div class="meter"><span style="width:${n.all?n.known/n.all*100:0}%"></span></div></button>`;
+  const examCount = r ? n.exam : m.exam_count || 0;
+  return `<button class="course-tile" data-course="${esc(m.id)}"><div class="tile-top"><span class="course-code">${esc(title[0])}</span><span class="download-state">${r?icon('check',14)+' Hors ligne':'À télécharger'}</span></div><h2>${esc(title.slice(1).join('·').trim()||m.title)}</h2><div class="tile-numbers"><span>${r?n.all:m.card_count} questions</span>${hasStars(m.id)||(isInstruCourse(m.id)&&examCount)?`<span class="important">★ ${examCount}</span>`:''}${icon('arrow',17)}</div><div class="meter"><span style="width:${n.all?n.known/n.all*100:0}%"></span></div></button>`;
 }
 function syncPanel() {return `<section class="sync-panel" aria-live="polite"><span class="status-dot ${!navigator.onLine?'offline':''}"></span><div><b>${esc(shellStatus())}</b><p>${syncing?esc(syncMessage):'Synchronisation : '+esc(lastSyncText())}</p>${!syncing&&syncMessage&&syncMessage!=='Tous les cours sont à jour'?`<p class="sync-detail">${esc(syncMessage)}</p>`:''}</div><button class="sync-button" data-action="sync" ${syncing||!storageOK?'disabled':''}>${icon('sync',17)} ${syncing?'En cours…':'Synchroniser'}</button></section>${updateReady?'<div class="update-banner">Mise à jour prête. <button data-action="reload">Actualiser</button></div>':''}`;}
+function chooseSubject() {
+  const all = metas();
+  const activePhysio = all.filter(m => !isInstruCourse(m.id) && !archivedCourses.has(m.id)).length;
+  const activeInstru = all.filter(m => isInstruCourse(m.id) && m.id !== 'gbm2330-final').length;
+  const finalAvailable = all.some(m => m.id === 'gbm2330-final');
+  const tiles = [
+    ['physio', 'GBM3000', activePhysio ? activePhysio + ' cours actifs' : 'Cours et archives'],
+    ['instru', 'GBM2330', activeInstru && finalAvailable ? activeInstru + ' chapitres et révision du final' : 'Chapitres et révision du final'],
+  ];
+  app.innerHTML = `<main class="main subject-home"><header class="topbar"><span>STUDY HUB</span><button class="text-button" data-action="help">Installer sur iPhone</button></header><div class="library-scroll"><section class="intro"><h1>Mes <span>cours.</span></h1></section><section class="library"><div class="section-heading"><span class="library-caption">CHOISIR UNE MATIÈRE</span></div><div class="course-list subject-list">${tiles.map(([id, code, label]) => `<button class="course-tile" data-subject="${id}"><div class="tile-top"><span class="course-code">${code}</span></div><h2>${subjectLabels[id]}</h2><div class="tile-numbers"><span>${label}</span></div></button>`).join('')}</div></section>${syncPanel()}</div></main>`;
+}
+function showSubject(id) {
+  if (id !== null && !Object.hasOwn(subjectLabels, id)) return;
+  activeSubject=id; session=null; selectedCourse=null; topic='all'; filter='all'; search='';
+  home();
+  const heading = document.querySelector('.intro h1');
+  heading?.setAttribute('tabindex','-1');
+  heading?.focus();
+}
 function home() {
   archiveOpen = document.querySelector('#archives')?.open ?? archiveOpen;
   if(selectedCourse)return courseDetail();
-  const all = metas();
+  if (!activeSubject) return chooseSubject();
+  const instru = activeSubject === 'instru';
+  const subject = subjectLabels[activeSubject];
+  const courseCode = instru ? 'GBM2330' : 'GBM3000';
+  const all = metas().filter(m => isInstruCourse(m.id) === instru);
   const active = all.filter(m => !archivedCourses.has(m.id));
   const archived = all.filter(m => archivedCourses.has(m.id));
   const downloaded = active.filter(m => records.has(m.id));
   const total = downloaded.reduce((n,m) => n + counts(m.id).all, 0);
-  app.innerHTML=`<div class="layout"><aside class="sidebar"><a class="brand" href="./" aria-label="Study Hub, accueil"><span class="brand-mark">${icon('book',23)}</span>study<span class="brand-light">hub</span><span class="brand-dot">.</span></a><div class="sidebar-caption">PHYSIOLOGIE · GBM3000</div><button class="side-active" data-action="library">${icon('grid')} Bibliothèque <span>${active.length}</span></button><div class="sidebar-bottom"><div class="offline-icon">${icon('download')}</div><b>${downloaded.length} cours téléchargés</b><p>${total} questions</p></div></aside><main class="main"><header class="topbar"><span>STUDY HUB <span class="slash">/</span> Physiologie</span><button class="text-button" data-action="help">Installer sur iPhone ${icon('arrow',15)}</button></header><div class="library-scroll"><section class="intro"><h1>Mes <span>cours.</span></h1></section><section class="library"><div class="section-heading"><span class="library-caption">PHYSIOLOGIE · ${active.length} COURS</span><label class="search">${icon('search',17)}<input id="search" type="search" value="${esc(search)}" placeholder="Rechercher" aria-label="Rechercher dans les cours actifs"></label></div><div id="courseList" class="course-list"></div></section>${syncPanel()}${archived.length?`<details id="archives" class="archives" ${archiveOpen?'open':''}><summary>Archives <span>· ${archived.length} cours</span></summary><div class="course-list">${archived.map(courseTile).join('')}</div></details>`:''}<footer class="footer"><button data-action="export">Sauvegarder ma progression</button><span>v${VERSION}</span></footer></div></main></div>`;
+  app.innerHTML=`<div class="layout"><aside class="sidebar"><a class="brand" href="./" aria-label="Study Hub, accueil"><span class="brand-mark">${icon('book',23)}</span>study<span class="brand-light">hub</span><span class="brand-dot">.</span></a><div class="sidebar-caption">${subject.toUpperCase()} · ${courseCode}</div><button class="side-active" data-action="library">${icon('grid')} Bibliothèque <span>${active.length}</span></button><div class="sidebar-bottom"><div class="offline-icon">${icon('download')}</div><b>${downloaded.length} cours téléchargés</b><p>${total} questions</p></div></aside><main class="main"><header class="topbar"><span class="subject-breadcrumb"><button class="text-button" data-action="subjects">Study Hub</button> <span class="slash">/</span> ${subject}</span><button class="text-button" data-action="help">Installer sur iPhone ${icon('arrow',15)}</button></header><div class="library-scroll"><section class="intro"><h1>Mes <span>cours.</span></h1></section><section class="library"><div class="section-heading"><span class="library-caption">${subject.toUpperCase()} · ${active.length} ${instru?'SECTIONS':'COURS'}</span><label class="search">${icon('search',17)}<input id="search" type="search" value="${esc(search)}" placeholder="Rechercher" aria-label="Rechercher dans les cours actifs"></label></div><div id="courseList" class="course-list"></div></section>${syncPanel()}${archived.length?`<details id="archives" class="archives" ${archiveOpen?'open':''}><summary>Archives <span>· ${archived.length} cours</span></summary><div class="course-list">${archived.map(courseTile).join('')}</div></details>`:''}<footer class="footer"><button data-action="export">Sauvegarder ma progression</button><span>v${VERSION}</span></footer></div></main></div>`;
   renderList(active);document.querySelector('#search').addEventListener('input',e=>{search=e.target.value;renderList(active);});
 }
 function renderList(active) {
@@ -180,18 +211,24 @@ function courseDetail() {
   const r=records.get(selectedCourse),m=r?.course||metas().find(m=>m.id===selectedCourse);
   if(!m){selectedCourse=null;return home();}
   const cards=r?.course.cards||[];
-  const modes=[['all','Questions',cards.length],['due','À réviser',cards.filter(c=>isDue(review[reviewKey(m.id,c.id)])).length],['qcm','Questions du prof',cards.filter(c=>c.prof_question||c.qcm).length]];
-  if(hasStars(m.id))modes.push(['exam','★ Priorité examen',cards.filter(c=>c.exam).length]);
-  const pending=cards.map(c=>review[reviewKey(m.id,c.id)]?.due).filter(d=>Number.isFinite(d)&&d>Date.now());
+  const modes=[['all','Questions',cards.length],['due','À réviser',cards.filter(c=>isDue(review[reviewKey(m.id,c)])).length]];
+  if (isInstruCourse(m.id)) {
+    modes.push(['exam','Questions d’examen',cards.filter(c=>c.exam).length]);
+    modes.push(['images','Questions avec schéma',cards.filter(c=>/<img\b/i.test(c.question_html)).length]);
+  } else {
+    modes.push(['qcm','Questions du prof',cards.filter(c=>c.prof_question||c.qcm).length]);
+    if(hasStars(m.id))modes.push(['exam','★ Priorité examen',cards.filter(c=>c.exam).length]);
+  }
+  const pending=cards.map(c=>review[reviewKey(m.id,c)]?.due).filter(d=>Number.isFinite(d)&&d>Date.now());
   const nextDue=pending.length?Math.min(...pending):null;
   app.innerHTML=`<main class="detail"><header class="study-header"><button class="back-button" data-action="library">${icon('back')} Mes cours</button><button class="text-button" data-action="help">Installer</button></header><div class="library-scroll"><div class="eyebrow course-code">${esc(m.title.split('·')[0])}</div><h1>${esc(m.title.split('·').slice(1).join('·').trim()||m.title)}</h1><p class="detail-subtitle">${cards.length} questions · ${r&&shellReady?'Disponible sans Internet':r?'Téléchargé':'À télécharger'}</p>${r?`<div class="modes detail-modes">${modes.map(([mode,label,n])=>`<button class="${mode==='exam'?'exam-mode':''}" data-open="${esc(m.id)}" data-mode="${mode}" ${n?'':'disabled'}><span>${label}</span><small>${n}</small></button>`).join('')}</div>${nextDue?`<p class="next-review">Prochaine révision ${esc(new Date(nextDue).toLocaleString('fr-CA',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}))}</p>`:''}`:'<button class="primary" data-action="sync">Télécharger</button>'}${syncPanel()}</div></main>`;
 }
 function refreshHome() {if(!window.StudyAccess?.authorized)return;if(!session){const scroll=document.querySelector('.library-scroll')?.scrollTop||0, focus=document.activeElement?.id==='search';home();const el=document.querySelector('.library-scroll');if(el)el.scrollTop=scroll;if(focus)document.querySelector('#search')?.focus();}}
-function modeName(mode) {return {exam:'★ Priorité examen',all:'Questions',qcm:'Questions du prof',hard:'À réviser',due:'À réviser',images:'Questions'}[mode];}
+function modeName(mode, id) {return {exam:isInstruCourse(id)?'Questions d’examen':'★ Priorité examen',all:'Questions',qcm:'Questions du prof',hard:'À réviser',due:'À réviser',images:'Questions avec schéma'}[mode];}
 function enter(id,mode) {
   const r=records.get(id);if(!r)return;
   selectedCourse=id;
-  const cards=r.course.cards.filter(c=>(mode==='exam'?c.exam:mode==='qcm'?c.prof_question||c.qcm:mode==='hard'?review[reviewKey(id,c.id)]?.hard:mode==='due'?isDue(review[reviewKey(id,c.id)]):mode==='images'?/<img\b/i.test(c.question_html):true));
+  const cards=r.course.cards.filter(c=>(mode==='exam'?c.exam:mode==='qcm'?c.prof_question||c.qcm:mode==='hard'?review[reviewKey(id,c)]?.hard:mode==='due'?isDue(review[reviewKey(id,c)]):mode==='images'?/<img\b/i.test(c.question_html):true));
   if(!cards.length)return toast('Aucune question dans ce mode.');
   for(const url of imageURLs.values())URL.revokeObjectURL(url);imageURLs.clear();
   for(const asset of r.assets)imageURLs.set(asset.url,URL.createObjectURL(asset.blob));
@@ -207,8 +244,8 @@ function choiceOrder(card) {
   if(!session.orders.has(card.id)){const a=card.choices.map((_,i)=>i);for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}session.orders.set(card.id,a);}return session.orders.get(card.id);
 }
 function renderCard() {
-  const s=session,card=s.cards[s.index],p=review[reviewKey(s.id,card.id)],quiz=Array.isArray(card.choices),correct=quiz&&s.answer&&s.selected.length===card.correct.length&&s.selected.every(i=>card.correct.includes(i));
-  app.innerHTML=`<main class="study"><header class="study-header"><button class="back-button" data-action="home">${icon('back')}<span>Le cours</span></button><span class="study-title">${esc(s.course.title)}</span><button class="mark-button ${isDue(p)?'marked':''}" data-action="mark" aria-pressed="${isDue(p)}">${isDue(p)?'À réviser':'Marquer'}</button></header><div class="session-info"><span class="eyebrow ${s.mode==='exam'?'important':''}">${esc(modeName(s.mode))}</span><span>QUESTION <b>${s.index+1}</b> / ${s.cards.length}</span></div><div class="session-meter"><span style="width:${(s.index+1)/s.cards.length*100}%"></span></div><article class="flashcard quiz ${s.answer?'revealed':''}"><div class="card-meta"><span>${esc(card.section)}</span>${hasStars(s.id)&&card.exam?`<span class="priority-badge">${esc(card.priority_basis||'Priorité examen')}</span>`:''}${card.practice?'<span>Entraînement</span>':''}</div><div class="quiz-scroll"><div class="question"><span class="question-label">${quiz?(card.type==='multiple'?'PLUSIEURS RÉPONSES':'UNE RÉPONSE'):'QUESTION'}</span><div class="question-content">${cleanHTML(card.question_html,null,imageURLs)}</div></div>${quiz?`<div class="choices" role="group" aria-label="Choix de réponse">${choiceOrder(card).map((index,j)=>{const selected=s.selected.includes(index),right=card.correct.includes(index);return `<button class="choice ${selected?'picked':''} ${s.answer?(right?'correct-choice':selected?'wrong-choice':'muted-choice'):''}" data-choice="${index}" aria-pressed="${selected}" ${s.answer?'disabled':''}><span class="choice-letter">${card.format==='combination'?j+1:String.fromCharCode(65+j)}</span><span>${esc(card.choices[index])}</span>${s.answer&&right?'<span class="choice-check">✓</span>':''}</button>`;}).join('')}</div>${card.type==='multiple'&&!s.answer?`<button class="primary validate" data-action="validate" ${s.selected.length?'':'disabled'}>Valider</button>`:''}`:''}<div class="answer" id="answer" ${s.answer?'':'hidden'}><span class="result-label ${quiz&&!correct?'important':''}">${quiz?(correct?'Bonne réponse':'À corriger'):'RÉPONSE'}</span>${quiz?`<p class="short-answer">${esc(card.short_answer)}</p>`:''}<div class="explanation">${cleanHTML(card.answer_html,null,imageURLs)}</div></div><details class="source-detail"><summary>Source</summary><p>${esc(card.source)}</p></details></div>${!quiz?`<button class="reveal-button" data-action="reveal">${s.answer?'Cacher':'Afficher'} la réponse</button>`:''}</article><div class="rating ${s.answer?'visible':''}" aria-label="Évaluer la mémorisation"><div><button data-rate="again" ${s.answer?'':'disabled'}>À revoir <small>10 min</small></button><button data-rate="hard" ${s.answer?'':'disabled'}>Difficile <small>1 jour</small></button><button data-rate="good" ${s.answer?'':'disabled'}>Compris <small>${p?.interval>=1?Math.round(p.interval*2.5):3} jours</small></button></div></div><nav class="card-nav" aria-label="Navigation des questions"><button data-action="prev" ${s.index===0?'disabled':''}>${icon('back',17)} Précédente</button><button data-action="next">${s.index===s.cards.length-1?'Terminer':'Suivante'} ${icon('arrow',17)}</button></nav></main>`;
+  const s=session,card=s.cards[s.index],p=review[reviewKey(s.id,card)],quiz=Array.isArray(card.choices),correct=quiz&&s.answer&&s.selected.length===card.correct.length&&s.selected.every(i=>card.correct.includes(i));
+  app.innerHTML=`<main class="study"><header class="study-header"><button class="back-button" data-action="home">${icon('back')}<span>Le cours</span></button><span class="study-title">${esc(s.course.title)}</span><button class="mark-button ${isDue(p)?'marked':''}" data-action="mark" aria-pressed="${isDue(p)}">${isDue(p)?'À réviser':'Marquer'}</button></header><div class="session-info"><span class="eyebrow ${s.mode==='exam'?'important':''}">${esc(modeName(s.mode,s.id))}</span><span>QUESTION <b>${s.index+1}</b> / ${s.cards.length}</span></div><div class="session-meter"><span style="width:${(s.index+1)/s.cards.length*100}%"></span></div><article class="flashcard quiz ${s.answer?'revealed':''}"><div class="card-meta"><span>${esc(card.section)}</span>${hasStars(s.id)&&card.exam?`<span class="priority-badge">${esc(card.priority_basis||'Priorité examen')}</span>`:''}${card.practice?'<span>Entraînement</span>':''}</div><div class="quiz-scroll"><div class="question"><span class="question-label">${quiz?(card.type==='multiple'?'PLUSIEURS RÉPONSES':'UNE RÉPONSE'):'QUESTION'}</span><div class="question-content">${cleanHTML(card.question_html,null,imageURLs)}</div></div>${quiz?`<div class="choices" role="group" aria-label="Choix de réponse">${choiceOrder(card).map((index,j)=>{const selected=s.selected.includes(index),right=card.correct.includes(index);return `<button class="choice ${selected?'picked':''} ${s.answer?(right?'correct-choice':selected?'wrong-choice':'muted-choice'):''}" data-choice="${index}" aria-pressed="${selected}" ${s.answer?'disabled':''}><span class="choice-letter">${card.format==='combination'?j+1:String.fromCharCode(65+j)}</span><span>${esc(card.choices[index])}</span>${s.answer&&right?'<span class="choice-check">✓</span>':''}</button>`;}).join('')}</div>${card.type==='multiple'&&!s.answer?`<button class="primary validate" data-action="validate" ${s.selected.length?'':'disabled'}>Valider</button>`:''}`:''}<div class="answer" id="answer" ${s.answer?'':'hidden'}><span class="result-label ${quiz&&!correct?'important':''}">${quiz?(correct?'Bonne réponse':'À corriger'):'RÉPONSE'}</span>${quiz?`<p class="short-answer">${esc(card.short_answer)}</p>`:''}<div class="explanation">${cleanHTML(card.answer_html,null,imageURLs)}</div></div><details class="source-detail"><summary>Source</summary><p>${esc(card.source)}</p></details></div>${!quiz?`<button class="reveal-button" data-action="reveal">${s.answer?'Cacher':'Afficher'} la réponse</button>`:''}</article><div class="rating ${s.answer?'visible':''}" aria-label="Évaluer la mémorisation"><div><button data-rate="again" ${s.answer?'':'disabled'}>À revoir <small>10 min</small></button><button data-rate="hard" ${s.answer?'':'disabled'}>Difficile <small>1 jour</small></button><button data-rate="good" ${s.answer?'':'disabled'}>Compris <small>${p?.interval>=1?Math.round(p.interval*2.5):3} jours</small></button></div></div><nav class="card-nav" aria-label="Navigation des questions"><button data-action="prev" ${s.index===0?'disabled':''}>${icon('back',17)} Précédente</button><button data-action="next">${s.index===s.cards.length-1?'Terminer':'Suivante'} ${icon('arrow',17)}</button></nav></main>`;
   savePosition();
   if(s.answer)requestAnimationFrame(()=>document.querySelector('#answer')?.scrollIntoView({block:'nearest'}));
 }
@@ -224,13 +261,13 @@ function step(delta) {
   session.index=Math.max(0,next); session.answer=false; session.selected=[]; renderCard();
 }
 async function mark() {
-  const s=session, key=reviewKey(s.id,s.cards[s.index].id), prev=review[key]||{}, value={...prev,hard:!isDue(prev),last:Date.now()}; if(isDue(prev))delete value.due;else value.due=Date.now(); const next={...review,[key]:value};
+  const s=session, key=reviewKey(s.id,s.cards[s.index]), prev=review[key]||{}, value={...prev,hard:!isDue(prev),last:Date.now()}; if(isDue(prev))delete value.due;else value.due=Date.now(); const next={...review,[key]:value};
   try {await db.put('progress',next,'reviews'); review=next; if(session===s)renderCard();}catch{toast('Progression non enregistrée : stockage indisponible.');}
 }
 let ratingBusy=false;
 async function rate(kind) {
   if (!session?.answer || ratingBusy) return; ratingBusy=true;
-  const s=session, index=s.index, key=reviewKey(s.id,s.cards[index].id), prev=review[key]||{};
+  const s=session, index=s.index, key=reviewKey(s.id,s.cards[index]), prev=review[key]||{};
   const interval=kind==='again'?0:kind==='hard'?1:prev.interval>=1?Math.round(prev.interval*2.5):3;
   const next={...review,[key]:{hard:kind!=='good',interval,due:Date.now()+(interval?interval*86400000:600000),last:Date.now(),reviews:(prev.reviews||0)+1}};
   try {await db.put('progress',next,'reviews'); review=next; if(session===s&&s.index===index){if(s.mode==='due'){s.cards.splice(index,1);if(!s.cards.length){session=null;home();toast('Révisions terminées.');}else{s.index=Math.min(index,s.cards.length-1);s.answer=false;s.selected=[];renderCard();}}else step(1);}}catch{toast('Progression non enregistrée : stockage indisponible.');}
@@ -258,6 +295,7 @@ async function importProgress(file) {
 app.addEventListener('click',e=>{
   const figure=e.target.closest('.question img,.explanation img');if(figure)return showFigure(figure);
   const b=e.target.closest('button'); if(!b||b.disabled)return;
+  if(b.dataset.subject)return showSubject(b.dataset.subject);
   if(b.dataset.course){selectedCourse=b.dataset.course;topic='all';return home();}
   if(b.dataset.topic){topic=b.dataset.topic;return courseDetail();}
   if(b.dataset.choice!==undefined)return choose(Number(b.dataset.choice));
@@ -265,6 +303,7 @@ app.addEventListener('click',e=>{
   if(b.dataset.filter){filter=b.dataset.filter;return home();}
   if(b.dataset.rate)return rate(b.dataset.rate);
   switch(b.dataset.action){
+    case 'subjects':showSubject(null);break;
     case 'home':session=null;home();break;
     case 'library':session=null;selectedCourse=null;topic='all';filter='all';search='';home();break;
     case 'sync':navigator.storage?.persist?.().catch(()=>{});sync(true);break;
@@ -292,7 +331,7 @@ async function setupSW() {
   }catch(e){syncMessage='Installation hors ligne incomplète. Reconnecte-toi et actualise.';refreshHome();console.warn(e);}
 }
 async function checkShell() {
-  const cache=await caches.open('studyhub-shell-v11');
+  const cache=await caches.open('studyhub-shell-v12');
   shellReady=!!(navigator.serviceWorker.controller && await cache.match(new URL('index.html',base).href)); refreshHome();
 }
 async function boot() {

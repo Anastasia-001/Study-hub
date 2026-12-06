@@ -22,7 +22,9 @@ Ne pas effacer les données du site : cela supprime cours et progression. L’ap
 
 ## Cours, archives et quiz
 
-La bibliothèque affiche les cours 7 à 13 et leurs 662 questions. Le volet **Archives**, replié par défaut, donne accès aux cours 1 à 6 et à leurs 562 questions. La progression est conservée dans les deux vues.
+L’accueil permet de choisir **Physiologie (GBM3000)** ou **Instrumentation (GBM2330)**. La bibliothèque de physiologie affiche les cours 7 à 13 et leurs 662 questions. Le volet **Archives**, replié par défaut, donne accès aux cours 1 à 6 et à leurs 562 questions.
+
+Instrumentation comprend 97 cartes dans huit chapitres, dont 17 questions adaptées d’anciens examens. La section Final regroupe 35 cartes issues de ces chapitres. Une carte revue dans Final utilise la même échéance que dans son chapitre.
 
 Chaque question propose cinq choix, sauf les vrai/faux qui en proposent deux. Une explication apparaît après le choix ou après « Valider » pour les réponses multiples. 178 questions présentent des affirmations A/B/C et cinq combinaisons possibles. Les choix sont numérotés pour distinguer les réponses des affirmations. Les schémas se touchent pour les agrandir. Voir [les notes de contenu](COURSE_NOTES.md).
 
@@ -37,7 +39,7 @@ Après réponse : À revoir = 10 minutes, Difficile = 1 jour, Compris = 3 jours 
 
 ## Architecture et garanties
 
-Application statique, sans étape de compilation ni dépendance d’exécution. `index.html`, `styles.css`, `app.js`, manifeste et icônes constituent l’application, précachée par `sw.js` dans `studyhub-shell-v11`. Le contrôle d’activation est dans `access.js`. Le stockage est inclus dans le script principal, qui sait aussi démarrer depuis l’ancien HTML pendant la transition de service worker.
+Application statique, sans étape de compilation ni dépendance d’exécution. `index.html`, `styles.css`, `app.js`, manifeste et icônes constituent l’application, précachée par `sw.js` dans `studyhub-shell-v12`. Le contrôle d’activation est dans `access.js`. Le stockage est inclus dans le script principal, qui sait aussi démarrer depuis l’ancien HTML pendant la transition de service worker.
 
 IndexedDB `studyhub` conserve :
 

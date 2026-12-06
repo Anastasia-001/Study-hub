@@ -3,6 +3,7 @@ const {chromium}=require('playwright');
 const fs=require('fs'),path=require('path'),http=require('http'),crypto=require('crypto'),assert=require('assert/strict');
 const root=path.resolve(__dirname,'..'),out=process.env.STUDYHUB_TEST_OUTPUT||path.join(root,'test-results');fs.mkdirSync(out,{recursive:true});
 const original=JSON.parse(fs.readFileSync(path.join(root,'catalog.json'))),pack=JSON.parse(fs.readFileSync(require('../scripts/course-source.cjs')('gbm3000-cardio-1a')));
+original.courses=original.courses.filter(m=>m.id.startsWith('gbm3000-'));
 const fixtureToken='00000000-0000-4000-8000-000000000000.'+'a'.repeat(64)+'.'+'b'.repeat(64);
 let scenario='normal',remote=structuredClone(original),packs=new Map(),failImages=false;
 const types={'.html':'text/html','.js':'text/javascript','.css':'text/css','.json':'application/json','.png':'image/png','.webp':'image/webp','.webmanifest':'application/manifest+json'};
@@ -19,7 +20,7 @@ const server=http.createServer((req,res)=>{
  try{res.setHeader('Content-Type',types[path.extname(file)]||'application/octet-stream');res.end(fs.readFileSync(file));}catch{res.writeHead(404);res.end();}
 });
 const report=[],pass=x=>{report.push(x);console.log('PASS',x);};
-const ready=async page=>{await page.waitForFunction(()=>document.querySelector('#accessCode')||document.body.textContent.includes('Prêt pour le hors ligne')||document.body.textContent.includes('Mode hors ligne'));if(await page.locator('#accessCode').count()){await page.locator('#accessCode').fill('SH-AAAA-AAAA-AAAA-AAAA');await page.locator('#activate button').click();}await page.waitForFunction(()=>document.body.textContent.includes('Prêt pour le hors ligne')||document.body.textContent.includes('Mode hors ligne'));await page.locator('.sync-button:not([disabled])').waitFor();};
+const ready=async page=>{await page.waitForFunction(()=>document.querySelector('#accessCode')||document.body.textContent.includes('Prêt pour le hors ligne')||document.body.textContent.includes('Mode hors ligne'));if(await page.locator('#accessCode').count()){await page.locator('#accessCode').fill('SH-AAAA-AAAA-AAAA-AAAA');await page.locator('#activate button').click();}await page.waitForFunction(()=>document.body.textContent.includes('Prêt pour le hors ligne')||document.body.textContent.includes('Mode hors ligne'));await page.locator('.sync-button:not([disabled])').waitFor();if(await page.locator('[data-subject=physio]').count())await page.locator('[data-subject=physio]').click();};
 const sync=async page=>{await page.locator('[data-action=sync]').click();await page.locator('.sync-button:not([disabled])').waitFor();};
 const stored=(page,id=pack.id)=>page.evaluate(id=>StudyStorage.get('courses',id),id);
 const library=async page=>{const b=page.locator('[data-action=library]').first();if(await b.count())await b.click();else{await page.locator('[data-action=home]').click();await page.locator('[data-action=library]').click();}};
