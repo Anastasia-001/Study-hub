@@ -1,12 +1,12 @@
 # Study Hub
 
-Application de révision en français, installable sur iPhone, hébergée gratuitement sur [GitHub Pages](https://anastasia-001.github.io/Study-hub/). Interface blanc/noir/gris ; rouge pour les notions prioritaires et les cartes à revoir. Les amis activent leur navigateur avec un code, sans compte.
+Application de révision en français, installable sur iPhone, hébergée sur [GitHub Pages](https://anastasia-001.github.io/Study-hub/). Le rouge signale les notions prioritaires et les cartes à revoir.
 
-## Codes d’accès
+## Accès personnel
 
-Le propriétaire crée les codes depuis [Gérer mes codes](https://study-hub-activation.zoutommy12.chatgpt.site/admin), avec sa connexion ChatGPT. Les amis reçoivent simplement le lien Study Hub et un code. Les nouveaux codes comportent quatre caractères faciles à lire. Les anciens codes restent valables. Un code ne peut activer qu’un navigateur ou une app installée. Il est consommé atomiquement côté serveur et refusé sur un autre navigateur.
+En mode courriel, ouvre Study Hub, saisis ton adresse et touche **Demander l’accès**. Le propriétaire reçoit la demande et peut l’approuver dans [Gérer les accès](https://study-hub-activation.zoutommy12.chatgpt.site/admin). Dans le navigateur ou l’app qui a fait la demande, touche **Vérifier ma demande**, puis saisis le code à six chiffres reçu par courriel. Le code dure 30 minutes. S’il expire, actualise ta demande.
 
-L’activation exige Internet. L’autorisation est ensuite conservée dans IndexedDB avec les cours et la progression. Une réponse d’activation perdue peut être récupérée avec le même code sur le même navigateur. Effacer les données du site ou changer de navigateur/appareil nécessite un nouveau code. Les sauvegardes de progression n’incluent pas l’autorisation d’accès.
+L’activation exige Internet. L’autorisation est ensuite conservée dans IndexedDB avec les cours et la progression. Les appareils activés avec les anciens codes gardent leur accès. Après un changement d’appareil ou l’effacement des données du site, fais une nouvelle demande. Les sauvegardes de progression n’incluent pas l’autorisation d’accès.
 
 Le service conserve les codes sous forme d’empreintes et protège les paquets de cours par une licence signée. Les cours ne sont plus publiés en clair dans la version courante de ce dépôt. Les copies déjà téléchargées et l’historique de l’ancienne publication ne peuvent pas être retirés par ce mécanisme.
 
@@ -39,7 +39,7 @@ Après réponse : À revoir = 10 minutes, Difficile = 1 jour, Compris = 3 jours 
 
 ## Architecture et garanties
 
-Application statique, sans étape de compilation ni dépendance d’exécution. `index.html`, `styles.css`, `app.js`, manifeste et icônes constituent l’application, précachée par `sw.js` dans `studyhub-shell-v12`. Le contrôle d’activation est dans `access.js`. Le stockage est inclus dans le script principal, qui sait aussi démarrer depuis l’ancien HTML pendant la transition de service worker.
+Application statique, sans étape de compilation ni dépendance d’exécution. `index.html`, `styles.css`, `app.js`, manifeste et icônes constituent l’application, précachée par `sw.js` dans `studyhub-shell-v13`. Le contrôle d’activation est dans `access.js`. Le stockage est inclus dans le script principal, qui sait aussi démarrer depuis l’ancien HTML pendant la transition de service worker.
 
 IndexedDB `studyhub` conserve :
 

@@ -33,6 +33,7 @@
 .subject-home .intro h1:focus{outline:none}
 .topbar .subject-breadcrumb{display:flex;align-items:center}
 .subject-breadcrumb .text-button{padding-inline:0}
+#accessEmail,#accessPin{width:100%;min-height:49px;border:1px solid #d5d5ce;border-radius:7px;padding:12px;font-size:16px;background:#fbfbf8;color:var(--ink)}
 @media(max-width:640px){
   .subject-list{grid-template-columns:minmax(0,1fr)}
 }
