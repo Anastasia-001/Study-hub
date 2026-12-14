@@ -34,6 +34,7 @@ window.StudyAccess=(()=>{
     <p id="accessError" class="access-error" role="alert"></p>
     <button id="accessContinue" class="primary" type="submit">Demander l’accès</button>
    </form>
+   <div class="access-links"><a class="text-button" href="?acces=code" style="font-size:14px;color:var(--ink)">J’ai un code à 4 caractères</a></div>
    <div id="requestActions" hidden><button id="changeEmail" type="button" class="text-button">Changer d’adresse</button>
     <button id="refreshRequest" type="button" class="text-button" hidden>Actualiser ma demande</button></div>
    <p class="access-footnote">Tes révisions restent disponibles hors ligne après l’activation.</p>
@@ -123,9 +124,9 @@ window.StudyAccess=(()=>{
   if(!emailApproval&&navigator.onLine){
    try{emailApproval=(await accessRequest('/api/access-config',null,4000)).emailApproval===true;}catch{}
   }
-  if(emailApproval)return unlockWithEmail(db,device);
+  if(emailApproval&&new URLSearchParams(location.search).get('acces')!=='code')return unlockWithEmail(db,device);
   const target=document.querySelector('#app');
-  target.innerHTML=`<main class="access-screen"><section class="access-card"><div class="brand"><span class="brand-mark">S</span>study<span class="brand-light">hub</span><span class="brand-dot">.</span></div><div class="access-heading"><span class="eyebrow">ACCÈS PERSONNEL</span><h1>Prêt à réviser ?</h1><p>Entre le code reçu pour activer cet appareil.</p></div><form id="activate"><label for="accessCode">Code d’accès · 4 caractères</label><input id="accessCode" name="code" placeholder="Ex. 7K4M" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="40" required><p id="accessError" class="access-error" role="alert"></p><button class="primary" type="submit">Activer mon accès</button></form><p class="access-note">Sur iPhone, ajoute d’abord l’app à l’écran d’accueil, puis entre ton code depuis son icône.</p><div class="access-links"><button class="text-button" data-action="help">Installer sur iPhone</button><a href="${API}/admin" target="_blank" rel="noopener">Gérer mes codes</a></div><p class="access-footnote">Internet est nécessaire pour l’activation. Tes révisions restent disponibles hors ligne ensuite.</p></section></main>`;
+  target.innerHTML=`<main class="access-screen"><section class="access-card"><div class="brand"><span class="brand-mark">S</span>study<span class="brand-light">hub</span><span class="brand-dot">.</span></div><div class="access-heading"><span class="eyebrow">ACCÈS PERSONNEL</span><h1>Prêt à réviser ?</h1><p>Entre le code reçu pour activer cet appareil.</p></div><form id="activate"><label for="accessCode">Code d’accès · 4 caractères</label><input id="accessCode" name="code" placeholder="Ex. 7K4M" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="40" required><p id="accessError" class="access-error" role="alert"></p><button class="primary" type="submit">Activer mon accès</button></form>${emailApproval?'<p class="access-note"><a href="./">Demander l’accès par courriel</a></p>':''}<p class="access-note">Sur iPhone, ajoute d’abord l’app à l’écran d’accueil, puis entre ton code depuis son icône.</p><div class="access-links"><button class="text-button" data-action="help">Installer sur iPhone</button><a href="${API}/admin?tab=codes" target="_blank" rel="noopener">Gérer mes codes</a></div><p class="access-footnote">Internet est nécessaire pour l’activation. Tes révisions restent disponibles hors ligne ensuite.</p></section></main>`;
   await new Promise(resolve=>{
    const form=target.querySelector('#activate'),field=target.querySelector('#accessCode'),button=form.querySelector('button'),error=target.querySelector('#accessError');let busy=false;
    form.addEventListener('submit',async event=>{

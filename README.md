@@ -4,6 +4,8 @@ Application de révision en français, installable sur iPhone, hébergée sur [G
 
 ## Accès personnel
 
+Si tu as reçu un code à quatre caractères, touche **J’ai un code à 4 caractères** ou ouvre [l’activation par code](https://anastasia-001.github.io/Study-hub/?acces=code). Le propriétaire crée les invitations dans [Codes d’accès](https://study-hub-activation.zoutommy12.chatgpt.site/admin?tab=codes).
+
 En mode courriel, ouvre Study Hub, saisis ton adresse et touche **Demander l’accès**. Le propriétaire reçoit la demande et peut l’approuver dans [Gérer les accès](https://study-hub-activation.zoutommy12.chatgpt.site/admin). Dans le navigateur ou l’app qui a fait la demande, touche **Vérifier ma demande**, puis saisis le code à six chiffres reçu par courriel. Le code dure 30 minutes. S’il expire, actualise ta demande.
 
 L’activation exige Internet. L’autorisation est ensuite conservée dans IndexedDB avec les cours et la progression. Les appareils activés avec les anciens codes gardent leur accès. Après un changement d’appareil ou l’effacement des données du site, fais une nouvelle demande. Les sauvegardes de progression n’incluent pas l’autorisation d’accès.
@@ -39,7 +41,7 @@ Après réponse : À revoir = 10 minutes, Difficile = 1 jour, Compris = 3 jours 
 
 ## Architecture et garanties
 
-Application statique, sans étape de compilation ni dépendance d’exécution. `index.html`, `styles.css`, `app.js`, manifeste et icônes constituent l’application, précachée par `sw.js` dans `studyhub-shell-v13`. Le contrôle d’activation est dans `access.js`. Le stockage est inclus dans le script principal, qui sait aussi démarrer depuis l’ancien HTML pendant la transition de service worker.
+Application statique, sans étape de compilation ni dépendance d’exécution. `index.html`, `styles.css`, `app.js`, manifeste et icônes constituent l’application, précachée par `sw.js` dans `studyhub-shell-v14`. Le contrôle d’activation est dans `access.js`. Le stockage est inclus dans le script principal, qui sait aussi démarrer depuis l’ancien HTML pendant la transition de service worker.
 
 IndexedDB `studyhub` conserve :
 

@@ -1,4 +1,4 @@
-const SHELL = 'studyhub-shell-v13';
+const SHELL = 'studyhub-shell-v14';
 const CORE = ['./','./index.html','./styles.css','./app.js','./access.js','./manifest.webmanifest','./icon-192.png','./icon-512.png','./apple-touch-icon.png'];
 self.addEventListener('install', event => {
   event.waitUntil((async () => {
